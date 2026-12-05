@@ -39,59 +39,130 @@ impl FFILibSl {
         inner.file_by_id(id).clone()
     }
 
-    pub fn get_decls(&self) -> HashMap<DeclId, ast::Decl> {
-        let inner = self.inner.lock().unwrap();
-        inner
-            .decls
-            .iter()
-            .map(|(id, decl)| (id, decl.clone()))
-            .collect()
+    pub fn update_file(&self, id: FileId, value: ast::File) {
+        let mut inner = self.inner.lock().unwrap();
+        *inner.file_by_id_mut(id) = value
     }
 
-    pub fn get_ty_exprs(&self) -> HashMap<TyExprId, ast::TyExpr> {
+    pub fn get_decl(&self, id: DeclId) -> ast::Decl {
         let inner = self.inner.lock().unwrap();
-        inner
-            .ty_exprs
-            .iter()
-            .map(|(id, expr)| (id, expr.clone()))
-            .collect()
+        inner.decls[id].clone()
     }
 
-    pub fn get_exprs(&self) -> HashMap<ExprId, ast::Expr> {
-        let inner = self.inner.lock().unwrap();
-        inner
-            .exprs
-            .iter()
-            .map(|(id, expr)| (id, expr.clone()))
-            .collect()
+    pub fn create_decl(&self, callback: Arc<dyn ForeignDeclCreator>) -> DeclId {
+        let mut inner = self.inner.lock().unwrap();
+        inner.decls.insert_with_key(|id| callback.create(id))
     }
 
-    pub fn get_stmts(&self) -> HashMap<StmtId, ast::Stmt> {
-        let inner = self.inner.lock().unwrap();
-        inner
-            .stmts
-            .iter()
-            .map(|(id, expr)| (id, expr.clone()))
-            .collect()
+    pub fn update_decl(&self, id: DeclId, value: ast::Decl) {
+        let mut inner = self.inner.lock().unwrap();
+        inner.decls[id] = value
     }
 
-    pub fn get_preds(&self) -> HashMap<PredId, ast::Pred> {
+    pub fn get_ty_expr(&self, id: TyExprId) -> ast::TyExpr {
         let inner = self.inner.lock().unwrap();
-        inner
-            .preds
-            .iter()
-            .map(|(id, expr)| (id, expr.clone()))
-            .collect()
+        inner.ty_exprs[id].clone()
     }
 
-    pub fn get_annotations(&self) -> HashMap<AnnotationId, ast::Annotation> {
-        let inner = self.inner.lock().unwrap();
-        inner
-            .annotations
-            .iter()
-            .map(|(id, expr)| (id, expr.clone()))
-            .collect()
+    pub fn create_ty_expr(&self, callback: Arc<dyn ForeignTyExprCreator>) -> TyExprId {
+        let mut inner = self.inner.lock().unwrap();
+        inner.ty_exprs.insert_with_key(|id| callback.create(id))
     }
+
+    pub fn update_ty_expr(&self, id: TyExprId, value: ast::TyExpr) {
+        let mut inner = self.inner.lock().unwrap();
+        inner.ty_exprs[id] = value
+    }
+
+    pub fn get_expr(&self, id: ExprId) -> ast::Expr {
+        let inner = self.inner.lock().unwrap();
+        inner.exprs[id].clone()
+    }
+
+    pub fn create_expr(&self, callback: Arc<dyn ForeignExprCreator>) -> ExprId {
+        let mut inner = self.inner.lock().unwrap();
+        inner.exprs.insert_with_key(|id| callback.create(id))
+    }
+
+    pub fn update_expr(&self, id: ExprId, value: ast::Expr) {
+        let mut inner = self.inner.lock().unwrap();
+        inner.exprs[id] = value
+    }
+
+    pub fn get_stmt(&self, id: StmtId) -> ast::Stmt {
+        let inner = self.inner.lock().unwrap();
+        inner.stmts[id].clone()
+    }
+
+    pub fn create_stmt(&self, callback: Arc<dyn ForeignStmtCreator>) -> StmtId {
+        let mut inner = self.inner.lock().unwrap();
+        inner.stmts.insert_with_key(|id| callback.create(id))
+    }
+
+    pub fn update_stmt(&self, id: StmtId, value: ast::Stmt) {
+        let mut inner = self.inner.lock().unwrap();
+        inner.stmts[id] = value
+    }
+
+    pub fn get_pred(&self, id: PredId) -> ast::Pred {
+        let inner = self.inner.lock().unwrap();
+        inner.preds[id].clone()
+    }
+
+    pub fn create_pred(&self, callback: Arc<dyn ForeignPredCreator>) -> PredId {
+        let mut inner = self.inner.lock().unwrap();
+        inner.preds.insert_with_key(|id| callback.create(id))
+    }
+
+    pub fn update_pred(&self, id: PredId, value: ast::Pred) {
+        let mut inner = self.inner.lock().unwrap();
+        inner.preds[id] = value
+    }
+
+    pub fn get_annotation(&self, id: AnnotationId) -> ast::Annotation {
+        let inner = self.inner.lock().unwrap();
+        inner.annotations[id].clone()
+    }
+
+    pub fn create_annotation(&self, callback: Arc<dyn ForeignAnnotationCreator>) -> AnnotationId {
+        let mut inner = self.inner.lock().unwrap();
+        inner.annotations.insert_with_key(|id| callback.create(id))
+    }
+
+    pub fn update_annotation(&self, id: AnnotationId, value: ast::Annotation) {
+        let mut inner = self.inner.lock().unwrap();
+        inner.annotations[id] = value
+    }
+}
+
+#[uniffi::export(with_foreign)]
+pub trait ForeignAnnotationCreator: Send + Sync {
+    fn create(&self, id: AnnotationId) -> ast::Annotation;
+}
+
+#[uniffi::export(with_foreign)]
+pub trait ForeignDeclCreator: Send + Sync {
+    fn create(&self, id: DeclId) -> ast::Decl;
+}
+
+#[uniffi::export(with_foreign)]
+pub trait ForeignExprCreator: Send + Sync {
+    fn create(&self, id: ExprId) -> ast::Expr;
+}
+
+#[uniffi::export(with_foreign)]
+pub trait ForeignStmtCreator: Send + Sync {
+    fn create(&self, id: StmtId) -> ast::Stmt;
+}
+
+#[uniffi::export(with_foreign)]
+pub trait ForeignPredCreator: Send + Sync {
+    fn create(&self, id: PredId) -> ast::Pred;
+}
+
+#[uniffi::export(with_foreign)]
+pub trait ForeignTyExprCreator: Send + Sync {
+    fn create(&self, id: TyExprId) -> ast::TyExpr;
 }
 
 /// Интерфейс для имплементации во внешнем языке
